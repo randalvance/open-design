@@ -764,3 +764,22 @@ export function groupByProvider(models: MediaModel[]): Array<{
     })
     .filter((entry): entry is { provider: MediaProvider; models: MediaModel[] } => entry != null);
 }
+
+export interface VelaImageModelOptions {
+  aspects: readonly MediaAspect[];
+  resolutions: readonly string[];
+  aspectResolutions?: Readonly<Record<string, readonly string[]>>;
+  qualities?: readonly string[];
+  defaultAspect?: MediaAspect;
+  defaultResolution?: string;
+  defaultQuality?: string;
+}
+
+// Fork: the OpenDesign Cloud (`vela/*`) image models are not shipped, so no
+// model carries per-model aspect/resolution/quality constraints. The lookup
+// stays so NewProjectPanel keeps upstream's option wiring.
+const VELA_IMAGE_MODEL_OPTIONS: Readonly<Record<string, VelaImageModelOptions>> = {};
+
+export function velaImageModelOptions(modelId: string): VelaImageModelOptions | undefined {
+  return VELA_IMAGE_MODEL_OPTIONS[canonicalMediaModelId(modelId)];
+}
