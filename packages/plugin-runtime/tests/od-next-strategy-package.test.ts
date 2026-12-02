@@ -37,7 +37,7 @@ describe('bundled OD Next Strategy V2 package', () => {
   it('declares the active versioned asset set and exact planning recipe identity', () => {
     expect(manifest).toMatchObject({
       name: 'od-next-strategy',
-      version: '3.3.8',
+      version: '3.3.9',
       od: {
         kind: 'scenario',
         hidden: true,
@@ -178,5 +178,15 @@ describe('bundled OD Next Strategy V2 package', () => {
     expect(mapping).toContain('use task type `generic`');
     expect(mapping).toContain('report blocked');
     expect(mapping).toContain('Never select the nearest specialist profile by guesswork');
+  });
+
+  it('requires image profile to avoid silent model substitution', () => {
+    const discovery = declaration.assets.taskProfiles.find((profile) => profile.taskType === 'discovery');
+    const imageResource = discovery?.resources?.find((resource) => resource.path.endsWith('/image.md'));
+    const imageProfile = readFileSync(`${pluginRoot}/assets/task-profiles/image.md`, 'utf8');
+
+    expect(imageResource?.version).toBe('3.1.2');
+    expect(imageProfile).not.toContain('--cloud');
+    expect(imageProfile).toContain('never silently substitute an explicitly requested or user-selected model');
   });
 });
