@@ -3225,7 +3225,6 @@ export const en: Dict = {
   "chat.runError.actionBlocked.messagesUnavailable": "We can't read this conversation right now. Please try again. If it fails again, contact support.",
   'chat.runError.actionBlocked.billing': "Still resolving which workspace pays for this project. Try again in a moment.",
   'chat.runError.actionBlocked.busy': "This conversation still has a run in progress. Retry becomes available once it ends.",
-  'chat.support.channel.feishu': "Feishu community",
   'chat.support.channel.discord': "Discord",
   'assistant.outTokens': '{n} out',
   'assistant.producedFiles': 'Files from this turn',

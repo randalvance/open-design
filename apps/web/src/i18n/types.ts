@@ -4145,7 +4145,6 @@ export interface Dict {
   'chat.runError.actionBlocked.messagesUnavailable': string;
   'chat.runError.actionBlocked.billing': string;
   'chat.runError.actionBlocked.busy': string;
-  'chat.support.channel.feishu': string;
   'chat.support.channel.discord': string;
   /** {name} = the workspace owner's display name. */
   /** Same sentence with the owner's role in place of their name (T57). */

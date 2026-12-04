@@ -3204,7 +3204,6 @@ export const ko: Dict = {
   "chat.runError.actionBlocked.messagesUnavailable": "현재 대화 내용을 읽을 수 없습니다. 다시 시도해 주세요. 다시 실패하면 지원팀에 문의해 주세요.",
   'chat.runError.actionBlocked.billing': "이 프로젝트의 결제 워크스페이스를 확인하는 중입니다. 잠시 후 다시 시도하세요.",
   'chat.runError.actionBlocked.busy': "이 대화에 아직 실행 중인 작업이 있습니다. 끝난 뒤에 재시도할 수 있습니다.",
-  'chat.support.channel.feishu': "Feishu 커뮤니티",
   'chat.support.channel.discord': "Discord",
   'assistant.outTokens': '{n} 출력',
   'assistant.producedFiles': '이 턴에서 생성된 파일',

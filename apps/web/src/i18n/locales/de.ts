@@ -3211,7 +3211,6 @@ export const de: Dict = {
   "chat.runError.actionBlocked.messagesUnavailable": "Die Unterhaltung kann derzeit nicht gelesen werden. Versuche es erneut. Wenn es wieder fehlschlägt, kontaktiere den Support.",
   'chat.runError.actionBlocked.billing': "Es wird noch geklärt, welcher Workspace dieses Projekt bezahlt. Versuche es gleich noch einmal.",
   'chat.runError.actionBlocked.busy': "In dieser Unterhaltung läuft noch eine Aufgabe. Erneut versuchen kannst du, sobald sie beendet ist.",
-  'chat.support.channel.feishu': "Feishu-Community",
   'chat.support.channel.discord': "Discord",
   'assistant.outTokens': '{n} ausgehend',
   'assistant.producedFiles': 'Dateien aus diesem Turn',
