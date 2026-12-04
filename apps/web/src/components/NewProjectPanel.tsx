@@ -631,26 +631,25 @@ export function NewProjectPanel({
 
   // The HyperFrames skill renders HTML compositions through a local
   // `npx hyperframes render` path, which dispatches under the
-  // `hyperframes-html` model — not seedance/veo/sora. When the resolved
-  // skill for the video tab is hyperframes, default `videoModel` so the
-  // model dropdown matches the actual render path. Once the user has
-  // explicitly chosen a model (via the dropdown or by picking a template
-  // that declares a model), `videoModelTouched` latches and this effect
-  // becomes a no-op for the rest of the panel session — re-entering the
-  // Media tab's Video surface no longer silently rewrites their override back to
-  // hyperframes-html.
+  // `hyperframes-html` model — not seedance/veo/sora. Derive the effective
+  // video model synchronously so child MediaModelCards sees `hyperframes-html`
+  // on initial mount instead of auto-selecting the first ready cloud model and
+  // latching `videoModelTouched`.
+  const effectiveVideoModel =
+    tab === 'media'
+    && mediaSurface === 'video'
+    && skillIdForTab === 'hyperframes'
+    && !videoModelTouched
+    && !videoPromptTemplate
+    && VIDEO_MODELS.some((m) => m.id === 'hyperframes-html')
+      ? 'hyperframes-html'
+      : videoModel;
+
   useEffect(() => {
-    if (tab !== 'media' || mediaSurface !== 'video') return;
-    if (skillIdForTab !== 'hyperframes') return;
-    if (videoModelTouched) return;
-    if (videoPromptTemplate) return;
-    if (!VIDEO_MODELS.some((m) => m.id === 'hyperframes-html')) return;
-    setVideoModel('hyperframes-html');
-    // Intentionally leaving videoPromptTemplate / videoModel out of deps
-    // so this only fires when the user toggles the tab or the skill
-    // resolution shifts — not whenever the user changes the dropdown.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, mediaSurface, skillIdForTab, videoModelTouched]);
+    if (effectiveVideoModel === 'hyperframes-html' && videoModel !== 'hyperframes-html') {
+      setVideoModel('hyperframes-html');
+    }
+  }, [effectiveVideoModel, videoModel]);
 
   const canCreate =
     !loading && (tab !== 'template' || templateId != null);
@@ -777,7 +776,7 @@ export function NewProjectPanel({
       imageAspect,
       imageResolution,
       imageQuality,
-      videoModel,
+      videoModel: effectiveVideoModel,
       videoAspect,
       videoLength,
       audioKind,
@@ -1114,11 +1113,12 @@ export function NewProjectPanel({
         {tab === 'media' && mediaSurface === 'video' ? (
           <MediaProjectOptions
             surface="video"
-            videoModel={videoModel}
+            videoModel={effectiveVideoModel}
             videoAspect={videoAspect}
             videoLength={videoLength}
             mediaProviders={mediaProviders}
             onVideoModel={handleVideoModel}
+            onAutoVideoModel={setVideoModel}
             onVideoAspect={setVideoAspect}
             onVideoLength={setVideoLength}
           />
@@ -2691,6 +2691,7 @@ function MediaProjectOptions(props:
       videoLength: number;
       mediaProviders?: Record<string, MediaProviderCredentials>;
       onVideoModel: (value: string) => void;
+      onAutoVideoModel?: (value: string) => void;
       onVideoAspect: (value: MediaAspect) => void;
       onVideoLength: (value: number) => void;
     }
@@ -2765,7 +2766,9 @@ function MediaProjectOptions(props:
           models={supportedModels('video', mergeAihubmixModels(VIDEO_MODELS, aihubmixVideoModels))}
           mediaProviders={props.mediaProviders}
           value={props.videoModel}
+          preferredFallbackModelId="hyperframes-html"
           onChange={props.onVideoModel}
+          onAutoSelect={props.onAutoVideoModel}
         />
         <AspectCards
           label={t('newproj.aspectLabel')}
@@ -2850,13 +2853,17 @@ function MediaModelCards({
   models,
   mediaProviders,
   value,
+  preferredFallbackModelId,
   onChange,
+  onAutoSelect,
 }: {
   label: string;
   models: MediaModel[];
   mediaProviders?: Record<string, MediaProviderCredentials>;
   value: string;
+  preferredFallbackModelId?: string;
   onChange: (value: string) => void;
+  onAutoSelect?: (value: string) => void;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -2910,16 +2917,26 @@ function MediaModelCards({
     }
     return null;
   }, [groups, value]);
-  const firstAvailableModelId = groups[0]?.models[0]?.id ?? null;
+  const fallbackModelId = useMemo(() => {
+    if (preferredFallbackModelId) {
+      for (const group of groups) {
+        if (group.models.some((m) => m.id === preferredFallbackModelId)) {
+          return preferredFallbackModelId;
+        }
+      }
+    }
+    return groups[0]?.models[0]?.id ?? null;
+  }, [groups, preferredFallbackModelId]);
 
   useEffect(() => {
     if (selected) return;
-    if (firstAvailableModelId) {
-      onChange(firstAvailableModelId);
+    const applyFallback = onAutoSelect ?? onChange;
+    if (fallbackModelId) {
+      applyFallback(fallbackModelId);
       return;
     }
-    if (value) onChange('');
-  }, [firstAvailableModelId, onChange, selected, value]);
+    if (value) applyFallback('');
+  }, [fallbackModelId, onAutoSelect, onChange, selected, value]);
 
   const filteredGroups = useMemo(() => {
     const q = query.trim().toLowerCase();

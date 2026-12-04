@@ -3204,7 +3204,6 @@ export const id: Dict = {
   "chat.runError.actionBlocked.messagesUnavailable": "Percakapan tidak dapat dibaca saat ini. Coba lagi. Jika kembali gagal, hubungi dukungan.",
   'chat.runError.actionBlocked.billing': "Kami masih memastikan ruang kerja mana yang membayar proyek ini. Coba lagi sebentar.",
   'chat.runError.actionBlocked.busy': "Percakapan ini masih menjalankan tugas. Coba lagi setelah selesai.",
-  'chat.support.channel.feishu': "Komunitas Feishu",
   'chat.support.channel.discord': "Discord",
   'assistant.outTokens': '{n} keluar',
   'assistant.producedFiles': 'File yang dibuat',

@@ -3211,7 +3211,6 @@ export const ar: Dict = {
   "chat.runError.actionBlocked.messagesUnavailable": "لا يمكن قراءة المحادثة حاليًا. يرجى المحاولة مجددًا. إذا فشلت مرة أخرى، تواصل مع الدعم.",
   'chat.runError.actionBlocked.billing': "ما زلنا نحدّد مساحة العمل التي تدفع تكاليف هذا المشروع. أعد المحاولة بعد قليل.",
   'chat.runError.actionBlocked.busy': "لا تزال هناك مهمة قيد التشغيل في هذه المحادثة. ستتاح إعادة المحاولة بعد انتهائها.",
-  'chat.support.channel.feishu': "مجتمع Feishu",
   'chat.support.channel.discord': "Discord",
   'assistant.outTokens': '{n} خرج',
   'assistant.producedFiles': 'الملفات من هذا الدور',
