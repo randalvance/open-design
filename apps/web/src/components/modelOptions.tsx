@@ -12,6 +12,17 @@ import {
   MODEL_CAPABILITY_TAG_LABEL_KEYS,
 } from './modelCapabilityTags';
 
+export function formatAgentModelLabel(
+  option: { id: string; label?: string | null },
+  isJa: boolean,
+): string {
+  const raw = option.label ?? option.id;
+  if (isJa && option.id === 'default' && (!option.label || option.label === 'Default (CLI config)')) {
+    return 'デフォルト（CLI 設定）';
+  }
+  return raw;
+}
+
 export function renderModelOptions(models: AgentModelOption[]) {
   const groups = new Map<string, AgentModelOption[]>();
   const flat: AgentModelOption[] = [];
@@ -219,6 +230,7 @@ export const SearchableModelSelect = forwardRef<
   ref,
 ) {
   const t = useT();
+  const isJa = t('common.close') === '閉じる';
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [popoverStyle, setPopoverStyle] = useState<{
@@ -492,6 +504,7 @@ export const SearchableModelSelect = forwardRef<
       .filter(Boolean)
       .join(' ') || undefined;
     const optionLogoSrc = modelProviderIconSrc(option.id);
+    const displayLabel = formatAgentModelLabel(option, isJa);
     const optionContent = (
       <span className="model-select-searchable__option-content">
         {optionLogoSrc ? (
@@ -502,7 +515,7 @@ export const SearchableModelSelect = forwardRef<
         <span className="model-select-searchable__option-copy">
           <span className="model-select-searchable__option-label">
             <span id={optionLabelId}>
-              {groupByCompany ? modelVersionLabel(option.id, option.label) : option.label}
+              {groupByCompany ? modelVersionLabel(option.id, displayLabel) : displayLabel}
             </span>
           </span>
           {costLabel ? (
@@ -561,7 +574,7 @@ export const SearchableModelSelect = forwardRef<
           aria-describedby={optionDescriptionIds}
           /* The row label is ellipsised, and a long catalog can share a prefix
              across many rows, so the full name must survive on hover. */
-          title={option.label}
+          title={displayLabel}
           className={`model-select-searchable__option${active ? ' is-active' : ''} is-disabled`}
           data-selected={active ? 'true' : undefined}
         >
@@ -578,7 +591,7 @@ export const SearchableModelSelect = forwardRef<
         aria-disabled={disabled}
         aria-labelledby={optionLabelId}
         aria-describedby={optionDescriptionIds}
-        title={option.label}
+        title={displayLabel}
         className={`model-select-searchable__option${active ? ' is-active' : ''}${disabled ? ' is-disabled' : ''}`}
         data-selected={active ? 'true' : undefined}
         disabled={disabled}
@@ -610,7 +623,10 @@ export const SearchableModelSelect = forwardRef<
         aria-describedby={buttonDescriptionIds}
         /* The trigger readout truncates the same way its option rows do; the
            full name stays reachable on hover. A caller-supplied title wins. */
-        title={buttonProps.title ?? selectedOption?.label ?? undefined}
+        title={
+          buttonProps.title ??
+          (selectedOption ? formatAgentModelLabel(selectedOption, isJa) : undefined)
+        }
         className={className}
         onClick={(event) => {
           buttonProps.onClick?.(event);
@@ -625,8 +641,11 @@ export const SearchableModelSelect = forwardRef<
                 request will carry (BYOK), so it stays verbatim. */}
             {selectedOption
               ? groupByCompany
-                ? modelVersionLabel(selectedOption.id, selectedOption.label)
-                : selectedOption.label
+                ? modelVersionLabel(
+                    selectedOption.id,
+                    formatAgentModelLabel(selectedOption, isJa),
+                  )
+                : formatAgentModelLabel(selectedOption, isJa)
               : ''}
           </span>
           {selectedTagLabel ? (
@@ -694,7 +713,9 @@ export const SearchableModelSelect = forwardRef<
                   }}
                 >
                   {companyGroups.length === 0 ? (
-                    <div className="model-select-searchable__empty">No matching models</div>
+                    <div className="model-select-searchable__empty">
+                      {isJa ? '一致するモデルがありません' : 'No matching models'}
+                    </div>
                   ) : (
                     <>
                       <div className="model-select-searchable__companies">
@@ -754,7 +775,9 @@ export const SearchableModelSelect = forwardRef<
                 >
                   {filteredOptions.map((option, index) => renderModelOption(option, index))}
                   {filteredOptions.length === 0 ? (
-                    <div className="model-select-searchable__empty">No matching models</div>
+                    <div className="model-select-searchable__empty">
+                      {isJa ? '一致するモデルがありません' : 'No matching models'}
+                    </div>
                   ) : null}
                 </div>
               )}

@@ -1,6 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { resolveSystemLocale } from '../../src/i18n';
+import {
+  localizePluginChrome,
+  localizePluginDisplayValue,
+  localizePluginInputLabel,
+} from '../../src/i18n/plugin-content';
 import { en } from '../../src/i18n/locales/en';
 import { id } from '../../src/i18n/locales/id';
 import { zhCN } from '../../src/i18n/locales/zh-CN';
@@ -420,4 +425,41 @@ describe('i18n locales', () => {
       }
     }
   });
+});
+
+it('keeps Japanese client surfaces and plugin detail chrome localized in native Japanese', async () => {
+  const ja = await loadDict('ja');
+  const criticalKeys: Array<keyof Dict> = [
+    'settings.onboardingBack',
+    'settings.onboardingContinue',
+    'settings.onboardingFinish',
+    'settings.memoryTabHow',
+    'entry.accountFeatureRequest',
+    'entry.blankDraftsTitle',
+    'entry.blankCreate',
+    'community.title',
+    'pluginsView.marketplaceTitle',
+    'pluginsView.scope.official',
+    'pluginsView.kind.plugins',
+    'fileViewer.unifiedExportTab',
+    'manualEdit.sectionContent',
+    'manualEdit.parameters',
+    'chat.plus.attachFiles',
+    'chat.plus.referenceProject',
+    'library.title',
+    'mcp.connect',
+  ];
+
+  for (const key of criticalKeys) {
+    expect(ja[key], `ja.${String(key)}`).not.toBe(en[key]);
+  }
+  expect(ja['preview.showSidebar']).toBe('{label}を表示');
+  expect(ja['preview.hideSidebar']).toBe('{label}を非表示');
+
+  expect(localizePluginChrome('ja', 'exampleQuery')).toBe('サンプルプロンプト');
+  expect(localizePluginChrome('ja', 'inputs')).toBe('入力パラメータ');
+  expect(localizePluginInputLabel('ja', { name: 'aspect', label: 'Aspect ratio', type: 'select' })).toBe(
+    'アスペクト比',
+  );
+  expect(localizePluginDisplayValue('ja', 'Select…')).toBe('選択してください…');
 });
