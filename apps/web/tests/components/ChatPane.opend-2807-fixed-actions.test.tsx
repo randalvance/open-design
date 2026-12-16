@@ -84,3 +84,13 @@ describe('OPEND-2807 fixed actions override the old recovery ladder',()=>{
   expect(message).toEqual(before);
  });
 });
+
+it('shows a third-party payment message without a recharge action', () => {
+  const message = failedTurn('byok-opencode', errorEvent({
+    code: 'PROVIDER_PAYMENT_REQUIRED', detail: 'Add credits in the provider console.', retryable: false,
+  }));
+  renderPane(message, { error: 'Add credits in the provider console.', errorSourceAssistantId: message.id });
+  const card = within(screen.getByTestId('chat-run-error-card'));
+  expect(card.getByText('Add credits in the provider console.')).toBeVisible();
+  expect(card.queryByRole('button', { name: '充值' })).toBeNull();
+});
