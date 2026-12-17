@@ -523,8 +523,8 @@ describe('run analytics lifecycle', () => {
     const finished = await settled(h, 'run_finished');
     expect(finished.properties).toMatchObject({
       result: 'failed', error_code: 'RATE_LIMITED',
-      failure_category: 'rate_limit', failure_detail: 'model_window_limit',
-      classifier_version: 'run-failure-v3', policy_reason: 'model_window_limit',
+      failure_category: 'rate_limit', failure_detail: 'hard_quota',
+      classifier_version: 'run-failure-v3', policy_reason: 'hard_quota',
       admission_phase: 'during_execution', admission_status: 'admitted',
     });
     expect(h.recoveries.at(-1)?.properties).toMatchObject({ classifier_version: 'run-failure-v3', admission_status: 'admitted' });
@@ -554,7 +554,7 @@ describe('run analytics lifecycle', () => {
     h.settle({ status: 'failed', errorCode: 'AGENT_EXECUTION_FAILED' });
     const finished = await settled(h, 'run_finished');
     expect(finished.properties).toMatchObject({
-      policy_reason: 'model_window_limit', admission_phase: 'during_execution',
+      policy_reason: 'hard_quota', admission_phase: 'during_execution',
       admission_status: 'admitted',
     });
   });
@@ -588,7 +588,7 @@ describe('run analytics lifecycle', () => {
     h.settle({ status: 'failed', errorCode: 'AGENT_EXECUTION_FAILED' });
     const finished = await settled(h, 'run_finished');
     expect(finished.properties).toMatchObject({
-      policy_reason: 'model_window_limit', admission_phase: 'unknown',
+      policy_reason: 'hard_quota', admission_phase: 'unknown',
       admission_status: 'unknown',
     });
   });

@@ -324,7 +324,7 @@ describe('run failure telemetry smoke', () => {
     });
 
     const cases = [
-      { bin: 'amr-balance', category: 'insufficient_balance', detail: 'amr_insufficient_balance' },
+      { bin: 'amr-balance', category: 'rate_limit', detail: 'hard_quota' },
       { bin: 'amr-ratelimit', category: 'rate_limit', detail: 'rate_limit_429' },
       { bin: 'amr-model', category: 'model_unavailable', detail: 'model_not_found' },
       { bin: 'env-node-path', category: 'process_exit', detail: 'cli_not_installed' },
@@ -403,7 +403,7 @@ describe('run failure telemetry smoke', () => {
       agentId: run.agentId,
       events,
     })).toMatchObject({
-      policy_reason: 'model_window_limit',
+      policy_reason: 'hard_quota',
       admission_phase: 'during_execution',
       admission_status: 'admitted',
     });

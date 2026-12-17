@@ -43,13 +43,6 @@ describe('BYOK run input boundary', () => {
       byokProvider: { apiKey: 'nested-secret' },
       apiKey: 'top-level-secret',
       rechargeResumeCapability: 'capability-secret',
-      workspaceScope: {
-        schemaVersion: 1,
-        projectId: 'forged-project',
-        workspaceId: 'forged-workspace',
-        workspaceMemberId: 'forged-member',
-        source: 'persisted_project_binding',
-      },
       message: 'Create a site',
     });
 

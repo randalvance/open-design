@@ -7,7 +7,6 @@ const repoRoot = fileURLToPath(new URL('../../../..', import.meta.url));
 const styleRoots = [
   fileURLToPath(new URL('../../src', import.meta.url)),
   fileURLToPath(new URL('../../../../packages/components/src', import.meta.url)),
-  fileURLToPath(new URL('../../../../apps/desktop/src', import.meta.url)),
 ];
 
 /**

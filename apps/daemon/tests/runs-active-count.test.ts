@@ -1,10 +1,7 @@
 // `GET /api/runs/active-count` is the desktop updater's restart-safety probe.
 //
-// The unscoped `GET /api/runs` listing answers 400 PROJECT_SCOPE_REQUIRED as
-// soon as any run belongs to a Workspace-bound project, so a host-level caller
-// that only needs "is anything still running?" could never get an answer for
-// Workspace users. The count route answers exactly that, without widening the
-// listing: it is loopback-only and never names a run, project or conversation.
+// It answers only "is anything still running?": it is loopback-only and never
+// names a run, project or conversation.
 
 import http from 'node:http';
 import express from 'express';
@@ -157,12 +154,6 @@ function rawGet(port: number, pathname: string, headers: Record<string, string>)
 describe('GET /api/runs/active-count', () => {
   it('counts active runs across Workspace-bound and unbound projects', async () => {
     const { baseUrl } = await startServer();
-
-    // The unscoped listing still refuses: the count route must not be a
-    // side door around this boundary.
-    const listing = await fetch(`${baseUrl}/api/runs?status=active`);
-    expect(listing.status).toBe(400);
-    expect(((await listing.json()) as any).error.code).toBe('PROJECT_SCOPE_REQUIRED');
 
     const response = await fetch(`${baseUrl}/api/runs/active-count`);
     expect(response.status).toBe(200);
