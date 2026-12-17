@@ -238,6 +238,11 @@ jobs:
             gh api --paginate \
               "repos/${{ github.repository }}/compare/${{ github.event.merge_group.base_sha }}...${{ github.event.merge_group.head_sha }}" \
               --jq '(.files // [])[] | select(.status != "removed") | .filename' > "$changed_files"
+          elif [ "${{ github.event_name }}" = "push" ]; then
+            # Blobs already on the branch were admitted by their own change.
+            gh api --paginate \
+              "repos/${{ github.repository }}/compare/${{ github.event.before }}...${{ github.sha }}" \
+              --jq '(.files // [])[] | select(.status != "removed") | .filename' > "$changed_files"
           elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             gh api --paginate \
               "repos/${{ github.repository }}/compare/main...${{ github.sha }}" \
