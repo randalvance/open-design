@@ -2297,7 +2297,7 @@ test('[P0] project detail share menu opens the current share page for uploaded h
     .toContain('https://protected-share.example/');
 });
 
-test('[P0] @critical project detail share menu lists Vercel under more sharing options', async ({ page }) => {
+test('[P0] @critical project detail share menu lists Vercel', async ({ page }) => {
   await page.route('**/api/projects/*/deployments', async (route) => {
     await route.fulfill({ json: { deployments: [] } });
   });
@@ -2309,7 +2309,6 @@ test('[P0] @critical project detail share menu lists Vercel under more sharing o
   await openUploadedHtmlArtifactPreview(page, uploadedName);
 
   await openShareMenu(page);
-  await page.getByRole('button', { name: 'More sharing options' }).click();
   await expect(page.getByRole('menuitem', { name: /^Deploy to Vercel$/i })).toBeVisible();
 });
 

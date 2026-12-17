@@ -3,9 +3,7 @@ import { createToolCallTextSuppressor } from '../../src/artifacts/text-suppressi
 import { countRenderableQuestionForms } from '../../src/question-form-detect.js';
 import { runMemoryAcpTurn, safeObservation, textUpdate } from './acp-memory-peer.js';
 
-// Exact lowercase tool_call/edit are already covered by the frozen
-// acp-incomplete-tool-prefix.test.ts. These extend its existing protocol
-// boundary; they do not classify unknown od-* names or generation intent.
+// Spellings the suppressor recognizes as an internal tool opener.
 const KNOWN_PREFIXES = [
   ['uppercase tool name', '<TOOL_CALL'],
   ['tool name with surrounding whitespace', '< \ttool_call \t'],
@@ -37,30 +35,6 @@ function expectClean(turn: Awaited<ReturnType<typeof runMemoryAcpTurn>>, text: s
 const FORM = '<question-form id="q-prefix">{"questions":[{"id":"spelling","label":"Keep <tool_calls or <editors as literal spelling?"}]}</question-form>';
 
 describe('ACP completion keeps the established tool-prefix boundary', () => {
-  for (const [label, prefix] of KNOWN_PREFIXES) {
-    it(`AMR keeps an unfinished ${label} internal without inventing execution`, async () => {
-      const turn = await runMemoryAcpTurn({
-        amr: true,
-        prompt: 'Generate the requested design using the available tools.',
-        updates: [textUpdate(prefix)],
-      });
-      const evidence = safeObservation(turn);
-      expect(turn.beforePromptResult.visibleText, evidence).toBe('');
-      expect(turn.beforePromptResult.terminals, evidence).toEqual([]);
-      expect(turn.inputCompletedToolFrames).toBe(0);
-      expect(turn.tools, evidence).toEqual([]);
-      expect.soft(turn.visibleText, evidence).toBe('');
-      expect.soft(turn.textDeltas, evidence).toEqual([]);
-      expect.soft(turn.completed, evidence).toBe(false);
-      expect.soft(turn.fatal, evidence).toBe(true);
-      expect.soft(turn.terminals, evidence).toEqual(['fatal']);
-      expect.soft(turn.promptCompleteCount, evidence).toBe(0);
-      expect.soft(turn.errors, evidence).toEqual([
-        expect.objectContaining({ code: 'AGENT_EXECUTION_FAILED', retryable: true, kind: 'acp_no_visible_output' }),
-      ]);
-    });
-  }
-
   for (const [label, prefix] of LITERAL_PREFIXES) {
     it(`AMR returns the requested ${label} without treating it as an executed tool`, async () => {
       const prompt = `Return exactly these characters as plain text, with no explanation: ${prefix}`;

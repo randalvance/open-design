@@ -36,7 +36,7 @@ type RunEvent = {
   data: Record<string, unknown>;
 };
 
-const FAKE_VELA = fileURLToPath(new URL('./fixtures/fake-vela.mjs', import.meta.url));
+const FAKE_ACP_AGENT = fileURLToPath(new URL('./fixtures/fake-acp-agent.ts', import.meta.url));
 
 // The two silent-stall cases below make the inactivity watchdog do two jobs with
 // one budget: trip on the first (silent) attempt so the same-run retry fires,
@@ -162,7 +162,10 @@ describe('same-run retry runtime', () => {
 
   it('retries an ACP fatal close after persisting its runtime close reason', async () => {
     binDir = await mkdtemp(path.join(os.tmpdir(), 'od-run-retry-acp-fatal-bin-'));
-    const fakeVela = await writeFatalThenSuccessfulVela(binDir, 'vela-fatal-then-success');
+    const fakeAgent = await writeFakeAcpAgent(binDir, {
+      FAKE_ACP_FAULTY_PROMPTS: '1',
+      FAKE_ACP_PROMPT_ERROR: 'transient fatal RPC close',
+    });
 
     delete process.env.POSTHOG_KEY;
     delete process.env.POSTHOG_HOST;
@@ -170,18 +173,16 @@ describe('same-run retry runtime', () => {
     delete process.env.LANGFUSE_SECRET_KEY;
     delete process.env.LANGFUSE_BASE_URL;
     delete process.env.OPEN_DESIGN_TELEMETRY_RELAY_URL;
-    process.env.VELA_RUNTIME_KEY = `fake-runtime-key-${randomUUID()}`;
-    process.env.VELA_LINK_URL = 'https://amr-link.open-design.ai/v1';
 
     started = await startServer({ port: 0, returnServer: true }) as StartedServer;
     await putConfig(started.url, {
-      agentId: 'amr',
-      agentCliEnv: { amr: { VELA_BIN: fakeVela } },
+      agentId: 'hermes',
+      agentCliEnv: { hermes: { HERMES_BIN: fakeAgent } },
       telemetry: { metrics: true, content: false, artifactManifest: false },
       privacyDecisionAt: Date.now(),
     });
 
-    const run = await createAndWaitForRun(started.url, 'amr');
+    const run = await createAndWaitForRun(started.url, 'hermes');
     expect(run.status).toBe('succeeded');
 
     const events = await readRunEvents(run.eventsLogPath);
@@ -201,14 +202,13 @@ describe('same-run retry runtime', () => {
     expect(fatalCloseDiagnostics).toHaveLength(1);
   });
 
-  it('retries AMR when protocol heartbeats arrive forever without first output', async () => {
-    binDir = await mkdtemp(path.join(os.tmpdir(), 'od-run-retry-amr-first-output-bin-'));
-    const fakeVela = await writeHeartbeatStallingVela(
-      binDir,
-      'vela-first-output-then-success',
-      1,
-      250,
-    );
+  it('retries an ACP run when protocol heartbeats arrive forever without first output', async () => {
+    binDir = await mkdtemp(path.join(os.tmpdir(), 'od-run-retry-acp-first-output-bin-'));
+    const fakeAgent = await writeFakeAcpAgent(binDir, {
+      FAKE_ACP_FAULTY_PROMPTS: '1',
+      FAKE_ACP_STALL: '1',
+      FAKE_ACP_RESULT_DELAY_MS: '250',
+    });
 
     delete process.env.POSTHOG_KEY;
     delete process.env.POSTHOG_HOST;
@@ -216,8 +216,6 @@ describe('same-run retry runtime', () => {
     delete process.env.LANGFUSE_SECRET_KEY;
     delete process.env.LANGFUSE_BASE_URL;
     delete process.env.OPEN_DESIGN_TELEMETRY_RELAY_URL;
-    process.env.VELA_RUNTIME_KEY = `fake-runtime-key-${randomUUID()}`;
-    process.env.VELA_LINK_URL = 'https://amr-link.open-design.ai/v1';
     // The heartbeats keep both legacy inactivity watchdogs alive. Only the
     // absolute first-output deadline may terminate attempt 0.
     process.env.OD_CHAT_RUN_FIRST_OUTPUT_TIMEOUT_MS = '100';
@@ -226,13 +224,13 @@ describe('same-run retry runtime', () => {
 
     started = await startServer({ port: 0, returnServer: true }) as StartedServer;
     await putConfig(started.url, {
-      agentId: 'amr',
-      agentCliEnv: { amr: { VELA_BIN: fakeVela } },
+      agentId: 'hermes',
+      agentCliEnv: { hermes: { HERMES_BIN: fakeAgent } },
       telemetry: { metrics: true, content: false, artifactManifest: false },
       privacyDecisionAt: Date.now(),
     });
 
-    const run = await createAndWaitForRun(started.url, 'amr');
+    const run = await createAndWaitForRun(started.url, 'hermes');
     expect(run.status).toBe('succeeded');
     expect(run.terminalTrigger).toBeNull();
 
@@ -255,19 +253,24 @@ describe('same-run retry runtime', () => {
   });
 
   it('retries when title-only ACP text is followed by heartbeat-only stalling', async () => {
-    binDir = await mkdtemp(path.join(os.tmpdir(), 'od-run-retry-amr-title-only-bin-'));
-    const fakeVela = await writeTitleOnlyVela(binDir, 'vela-title-only-stall', true);
-    configureAmrFirstOutputEnv();
+    binDir = await mkdtemp(path.join(os.tmpdir(), 'od-run-retry-acp-title-only-bin-'));
+    const fakeAgent = await writeFakeAcpAgent(binDir, {
+      FAKE_ACP_FAULTY_PROMPTS: '1',
+      FAKE_ACP_STALL: '1',
+      FAKE_ACP_STALL_TEXT: '<od-title>Generated title</od-title>',
+      FAKE_ACP_TEXT: '<od-title>Recovered title</od-title>Recovered answer.',
+    });
+    configureFirstOutputEnv();
 
     started = await startServer({ port: 0, returnServer: true }) as StartedServer;
     await putConfig(started.url, {
-      agentId: 'amr',
-      agentCliEnv: { amr: { VELA_BIN: fakeVela } },
+      agentId: 'hermes',
+      agentCliEnv: { hermes: { HERMES_BIN: fakeAgent } },
       telemetry: { metrics: true, content: false, artifactManifest: false },
       privacyDecisionAt: Date.now(),
     });
 
-    const run = await createAndWaitForRun(started.url, 'amr', {
+    const run = await createAndWaitForRun(started.url, 'hermes', {
       titleGeneration: { enabled: true },
     });
     expect(run.status).toBe('succeeded');
@@ -277,19 +280,23 @@ describe('same-run retry runtime', () => {
   });
 
   it('does not retry after a title-only clean ACP result with no usage', async () => {
-    binDir = await mkdtemp(path.join(os.tmpdir(), 'od-run-retry-amr-title-clean-bin-'));
-    const fakeVela = await writeTitleOnlyVela(binDir, 'vela-title-only-clean', false);
-    configureAmrFirstOutputEnv();
+    binDir = await mkdtemp(path.join(os.tmpdir(), 'od-run-retry-acp-title-clean-bin-'));
+    const fakeAgent = await writeFakeAcpAgent(binDir, {
+      FAKE_ACP_TEXT: '<od-title>Generated title</od-title>',
+      FAKE_ACP_OMIT_USAGE: '1',
+      FAKE_ACP_EXIT_DELAY_AFTER_EOF_MS: '250',
+    });
+    configureFirstOutputEnv();
 
     started = await startServer({ port: 0, returnServer: true }) as StartedServer;
     await putConfig(started.url, {
-      agentId: 'amr',
-      agentCliEnv: { amr: { VELA_BIN: fakeVela } },
+      agentId: 'hermes',
+      agentCliEnv: { hermes: { HERMES_BIN: fakeAgent } },
       telemetry: { metrics: true, content: false, artifactManifest: false },
       privacyDecisionAt: Date.now(),
     });
 
-    const run = await createAndWaitForRun(started.url, 'amr', {
+    const run = await createAndWaitForRun(started.url, 'hermes', {
       titleGeneration: { enabled: true },
     });
     expect(run.status).toBe('succeeded');
@@ -298,31 +305,28 @@ describe('same-run retry runtime', () => {
     expect(events.filter((event) => event.event === 'run_retry_attempted')).toHaveLength(0);
   });
 
-  it('keeps a cleanly completed AMR turn succeeded when the daemon has to force vela to exit', async () => {
+  it('keeps a cleanly completed ACP turn succeeded when the daemon has to force the agent to exit', async () => {
     // Windows reports a child the daemon kills by pid as code 1 with no signal.
-    // Vela that is still finishing its own shutdown after end_turn gets killed
+    // An agent that is still finishing its own shutdown after end_turn gets killed
     // once the 500ms grace ends; that exit must not turn a delivered answer into
     // a failed run.
-    binDir = await mkdtemp(path.join(os.tmpdir(), 'od-run-amr-forced-close-bin-'));
-    const fakeVela = path.join(binDir, 'vela-slow-exit');
-    await writeFile(fakeVela, `#!/bin/sh
-export FAKE_VELA_EXIT_DELAY_AFTER_EOF_MS=10000
-export FAKE_VELA_EXIT_CODE_ON_SIGTERM=1
-exec ${JSON.stringify(process.execPath)} ${JSON.stringify(FAKE_VELA)} "$@"
-`, 'utf8');
-    await chmod(fakeVela, 0o755);
-    configureAmrFirstOutputEnv();
+    binDir = await mkdtemp(path.join(os.tmpdir(), 'od-run-acp-forced-close-bin-'));
+    const fakeAgent = await writeFakeAcpAgent(binDir, {
+      FAKE_ACP_EXIT_DELAY_AFTER_EOF_MS: '10000',
+      FAKE_ACP_EXIT_CODE_ON_SIGTERM: '1',
+    });
+    configureFirstOutputEnv();
     process.env.OD_CHAT_RUN_INACTIVITY_KILL_GRACE_MS = '200';
 
     started = await startServer({ port: 0, returnServer: true }) as StartedServer;
     await putConfig(started.url, {
-      agentId: 'amr',
-      agentCliEnv: { amr: { VELA_BIN: fakeVela } },
+      agentId: 'hermes',
+      agentCliEnv: { hermes: { HERMES_BIN: fakeAgent } },
       telemetry: { metrics: true, content: false, artifactManifest: false },
       privacyDecisionAt: Date.now(),
     });
 
-    const run = await createAndWaitForRun(started.url, 'amr', 'say hello');
+    const run = await createAndWaitForRun(started.url, 'hermes', 'say hello');
     expect(run.exitCode).toBe(1);
     expect(run.signal).toBeNull();
     expect(run.status).toBe('succeeded');
@@ -330,42 +334,35 @@ exec ${JSON.stringify(process.execPath)} ${JSON.stringify(FAKE_VELA)} "$@"
     expect(events.filter((event) => event.event === 'error')).toHaveLength(0);
   });
 
-  it('keeps a cleanly completed AMR turn failed when vela exits non-zero on its own during the grace wait', async () => {
-    // The daemon waits 500ms after end_turn before it signals vela. A vela
+  it('keeps a cleanly completed ACP turn failed when the agent exits non-zero on its own during the grace wait', async () => {
+    // The daemon waits 500ms after end_turn before it signals the agent. One
     // that exits 1 inside that window failed by itself; only an exit the
     // daemon caused may be read as the completed turn.
-    binDir = await mkdtemp(path.join(os.tmpdir(), 'od-run-amr-self-exit-bin-'));
-    const fakeVela = path.join(binDir, 'vela-self-exit');
-    await writeFile(fakeVela, `#!/bin/sh
-export FAKE_VELA_EXIT_DELAY_AFTER_EOF_MS=50
-export FAKE_VELA_EXIT_CODE_AFTER_EOF=1
-exec ${JSON.stringify(process.execPath)} ${JSON.stringify(FAKE_VELA)} "$@"
-`, 'utf8');
-    await chmod(fakeVela, 0o755);
-    configureAmrFirstOutputEnv();
+    binDir = await mkdtemp(path.join(os.tmpdir(), 'od-run-acp-self-exit-bin-'));
+    const fakeAgent = await writeFakeAcpAgent(binDir, {
+      FAKE_ACP_EXIT_DELAY_AFTER_EOF_MS: '50',
+      FAKE_ACP_EXIT_CODE_AFTER_EOF: '1',
+    });
+    configureFirstOutputEnv();
     process.env.OD_CHAT_RUN_INACTIVITY_KILL_GRACE_MS = '200';
 
     started = await startServer({ port: 0, returnServer: true }) as StartedServer;
     await putConfig(started.url, {
-      agentId: 'amr',
-      agentCliEnv: { amr: { VELA_BIN: fakeVela } },
+      agentId: 'hermes',
+      agentCliEnv: { hermes: { HERMES_BIN: fakeAgent } },
       telemetry: { metrics: true, content: false, artifactManifest: false },
       privacyDecisionAt: Date.now(),
     });
 
-    const run = await createAndWaitForRun(started.url, 'amr', 'say hello');
+    const run = await createAndWaitForRun(started.url, 'hermes', 'say hello');
     expect(run.exitCode).toBe(1);
     expect(run.signal).toBeNull();
     expect(run.status).toBe('failed');
   });
 
-  it('fails AMR after both first-output attempts remain heartbeat-only', async () => {
-    binDir = await mkdtemp(path.join(os.tmpdir(), 'od-run-retry-amr-first-output-fail-bin-'));
-    const fakeVela = await writeHeartbeatStallingVela(
-      binDir,
-      'vela-first-output-always-stalls',
-      2,
-    );
+  it('fails an ACP run after both first-output attempts remain heartbeat-only', async () => {
+    binDir = await mkdtemp(path.join(os.tmpdir(), 'od-run-retry-acp-first-output-fail-bin-'));
+    const fakeAgent = await writeFakeAcpAgent(binDir, { FAKE_ACP_STALL: '1' });
 
     delete process.env.POSTHOG_KEY;
     delete process.env.POSTHOG_HOST;
@@ -373,21 +370,19 @@ exec ${JSON.stringify(process.execPath)} ${JSON.stringify(FAKE_VELA)} "$@"
     delete process.env.LANGFUSE_SECRET_KEY;
     delete process.env.LANGFUSE_BASE_URL;
     delete process.env.OPEN_DESIGN_TELEMETRY_RELAY_URL;
-    process.env.VELA_RUNTIME_KEY = `fake-runtime-key-${randomUUID()}`;
-    process.env.VELA_LINK_URL = 'https://amr-link.open-design.ai/v1';
     process.env.OD_CHAT_RUN_FIRST_OUTPUT_TIMEOUT_MS = '100';
     process.env.OD_CHAT_RUN_INACTIVITY_TIMEOUT_MS = STALL_WATCHDOG_TIMEOUT_MS;
     process.env.OD_ACP_STAGE_TIMEOUT_MS = STALL_WATCHDOG_TIMEOUT_MS;
 
     started = await startServer({ port: 0, returnServer: true }) as StartedServer;
     await putConfig(started.url, {
-      agentId: 'amr',
-      agentCliEnv: { amr: { VELA_BIN: fakeVela } },
+      agentId: 'hermes',
+      agentCliEnv: { hermes: { HERMES_BIN: fakeAgent } },
       telemetry: { metrics: true, content: false, artifactManifest: false },
       privacyDecisionAt: Date.now(),
     });
 
-    const run = await createAndWaitForRun(started.url, 'amr');
+    const run = await createAndWaitForRun(started.url, 'hermes');
     expect(run.status).toBe('failed');
     expect(run.error).toContain('without emitting a first output');
     expect(run.terminalTrigger).toBe('first_output_deadline');
@@ -727,8 +722,6 @@ function snapshotEnv(): Record<string, string | undefined> {
     OD_CHAT_RUN_FIRST_OUTPUT_TIMEOUT_MS: process.env.OD_CHAT_RUN_FIRST_OUTPUT_TIMEOUT_MS,
     OD_CHAT_RUN_INACTIVITY_KILL_GRACE_MS: process.env.OD_CHAT_RUN_INACTIVITY_KILL_GRACE_MS,
     OD_ACP_STAGE_TIMEOUT_MS: process.env.OD_ACP_STAGE_TIMEOUT_MS,
-    VELA_RUNTIME_KEY: process.env.VELA_RUNTIME_KEY,
-    VELA_LINK_URL: process.env.VELA_LINK_URL,
   };
 }
 
@@ -739,15 +732,13 @@ function restoreEnv(env: Record<string, string | undefined>): void {
   }
 }
 
-function configureAmrFirstOutputEnv(): void {
+function configureFirstOutputEnv(): void {
   delete process.env.POSTHOG_KEY;
   delete process.env.POSTHOG_HOST;
   delete process.env.LANGFUSE_PUBLIC_KEY;
   delete process.env.LANGFUSE_SECRET_KEY;
   delete process.env.LANGFUSE_BASE_URL;
   delete process.env.OPEN_DESIGN_TELEMETRY_RELAY_URL;
-  process.env.VELA_RUNTIME_KEY = `fake-runtime-key-${randomUUID()}`;
-  process.env.VELA_LINK_URL = 'https://amr-link.open-design.ai/v1';
   process.env.OD_CHAT_RUN_FIRST_OUTPUT_TIMEOUT_MS = '100';
   process.env.OD_CHAT_RUN_INACTIVITY_TIMEOUT_MS = STALL_WATCHDOG_TIMEOUT_MS;
   process.env.OD_ACP_STAGE_TIMEOUT_MS = STALL_WATCHDOG_TIMEOUT_MS;
@@ -796,84 +787,13 @@ if (attempts === 0) {
   return bin;
 }
 
-async function writeFatalThenSuccessfulVela(dir: string, name: string): Promise<string> {
-  const bin = path.join(dir, name);
-  const counterPath = path.join(dir, `${name}-attempts`);
+/** A launcher for the shared ACP fake with its fault configuration baked in. */
+async function writeFakeAcpAgent(dir: string, faults: Record<string, string>): Promise<string> {
+  const bin = path.join(dir, 'fake-acp-agent');
+  const env = { FAKE_ACP_PROMPT_COUNT_FILE: path.join(dir, 'prompt-count'), ...faults };
   await writeFile(bin, `#!/bin/sh
-export FAKE_VELA_REQUIRE_SET_MODEL=0
-if [ "$1" = "agent" ] && [ "$2" = "run" ]; then
-  attempts=0
-  if [ -f ${JSON.stringify(counterPath)} ]; then
-    attempts=$(tr -dc '0-9' < ${JSON.stringify(counterPath)})
-  fi
-  echo $((attempts + 1)) > ${JSON.stringify(counterPath)}
-  if [ "$attempts" -eq 0 ]; then
-    export FAKE_VELA_PROMPT_ERROR='transient fatal RPC close'
-  fi
-fi
-exec ${JSON.stringify(process.execPath)} ${JSON.stringify(FAKE_VELA)} "$@"
-`, 'utf8');
-  await chmod(bin, 0o755);
-  return bin;
-}
-
-async function writeHeartbeatStallingVela(
-  dir: string,
-  name: string,
-  stallAttempts: number,
-  successfulPromptDelayMs = 0,
-): Promise<string> {
-  const bin = path.join(dir, name);
-  const counterPath = path.join(dir, `${name}-attempts`);
-  await writeFile(bin, `#!/bin/sh
-unset FAKE_VELA_STALL_AFTER_PROMPT
-unset FAKE_VELA_PROMPT_RESULT_DELAY_MS
-if [ "$1" = "agent" ] && [ "$2" = "run" ]; then
-  attempts=0
-  if [ -f ${JSON.stringify(counterPath)} ]; then
-    attempts=$(tr -dc '0-9' < ${JSON.stringify(counterPath)})
-  fi
-  echo $((attempts + 1)) > ${JSON.stringify(counterPath)}
-  if [ "$attempts" -lt ${String(stallAttempts)} ]; then
-    export FAKE_VELA_STALL_AFTER_PROMPT=1
-  elif [ ${String(successfulPromptDelayMs)} -gt 0 ]; then
-    export FAKE_VELA_PROMPT_RESULT_DELAY_MS=${String(successfulPromptDelayMs)}
-  fi
-fi
-exec ${JSON.stringify(process.execPath)} ${JSON.stringify(FAKE_VELA)} "$@"
-`, 'utf8');
-  await chmod(bin, 0o755);
-  return bin;
-}
-
-async function writeTitleOnlyVela(
-  dir: string,
-  name: string,
-  stallFirstAttempt: boolean,
-): Promise<string> {
-  const bin = path.join(dir, name);
-  const counterPath = path.join(dir, `${name}-attempts`);
-  await writeFile(bin, `#!/bin/sh
-unset FAKE_VELA_STALL_AFTER_PROMPT FAKE_VELA_TEXT_BEFORE_STALL
-unset FAKE_VELA_OMIT_PROMPT_USAGE FAKE_VELA_STAY_ALIVE_AFTER_PROMPT_MS
-if [ "$1" = "agent" ] && [ "$2" = "run" ]; then
-  attempts=0
-  if [ -f ${JSON.stringify(counterPath)} ]; then
-    attempts=$(tr -dc '0-9' < ${JSON.stringify(counterPath)})
-  fi
-  echo $((attempts + 1)) > ${JSON.stringify(counterPath)}
-  export FAKE_VELA_TEXT='<od-title>Generated title</od-title>'
-  if [ ${stallFirstAttempt ? '1' : '0'} -eq 1 ] && [ "$attempts" -eq 0 ]; then
-    export FAKE_VELA_TEXT_BEFORE_STALL=1
-    export FAKE_VELA_STALL_AFTER_PROMPT=1
-  elif [ ${stallFirstAttempt ? '1' : '0'} -eq 1 ]; then
-    export FAKE_VELA_TEXT='<od-title>Recovered title</od-title>Recovered answer.'
-  else
-    export FAKE_VELA_OMIT_PROMPT_USAGE=1
-    export FAKE_VELA_STAY_ALIVE_AFTER_PROMPT_MS=250
-  fi
-fi
-exec ${JSON.stringify(process.execPath)} ${JSON.stringify(FAKE_VELA)} "$@"
+${Object.entries(env).map(([key, value]) => `export ${key}='${value}'`).join('\n')}
+exec ${JSON.stringify(process.execPath)} ${JSON.stringify(FAKE_ACP_AGENT)} "$@"
 `, 'utf8');
   await chmod(bin, 0o755);
   return bin;
@@ -1079,27 +999,6 @@ async function createAndWaitForRun(
   });
   expect(projectResponse.status).toBe(200);
   const projectBody = await projectResponse.json() as { conversationId: string };
-  let runWorkspaceHeaders: Record<string, string> | undefined;
-  if (agentId === 'amr') {
-    // AMR Cloud never runs against the generic account wallet. Model these
-    // retry fixtures after the real historical-project migration: the first
-    // Personal Workspace list read adopts the otherwise-headerless project,
-    // and every attempt then receives that persisted exact Workspace id.
-    const personalWorkspaceId = `retry_personal_${projectId}`;
-    runWorkspaceHeaders = {
-      'x-od-workspace-id': personalWorkspaceId,
-      'x-od-workspace-type': 'personal',
-      'x-od-workspace-member-id': 'retry-runtime-personal-owner',
-      'x-od-workspace-role': 'owner',
-    };
-    const adoptionResponse = await fetch(
-      `${url}/api/workspaces/${encodeURIComponent(personalWorkspaceId)}/projects?view=all`,
-      {
-        headers: runWorkspaceHeaders,
-      },
-    );
-    expect(adoptionResponse.status).toBe(200);
-  }
   const assistantMessageId = `assistant_retry_${randomUUID()}`;
   const runResponse = await fetch(`${url}/api/runs`, {
     method: 'POST',
@@ -1108,7 +1007,6 @@ async function createAndWaitForRun(
       'x-od-analytics-device-id': 'retry-runtime-test',
       'x-od-analytics-session-id': 'retry-runtime-session',
       'x-od-analytics-client-type': 'web',
-      ...runWorkspaceHeaders,
     },
     body: JSON.stringify({
       projectId,
@@ -1123,7 +1021,7 @@ async function createAndWaitForRun(
   });
   expect(runResponse.status).toBe(202);
   const body = await runResponse.json() as { runId: string };
-  return await waitForRun(url, body.runId, runWorkspaceHeaders);
+  return await waitForRun(url, body.runId);
 }
 
 async function waitForRun(

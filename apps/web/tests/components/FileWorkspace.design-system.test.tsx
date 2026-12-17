@@ -125,7 +125,7 @@ function todoWrite(
 }
 
 describe('FileWorkspace design-system project surface', () => {
-  it('keeps a legacy logo-only brand.json visible through server-derived project authority', async () => {
+  it('keeps a legacy logo-only brand.json visible', async () => {
     registryMocks.fetchProjectFileText.mockImplementation((_projectId: string, name: string) => {
       if (name === 'DESIGN.md') return Promise.resolve('# Legacy Logo');
       if (name === 'brand.json') {
@@ -160,8 +160,6 @@ describe('FileWorkspace design-system project surface', () => {
     expect(logo).toBeTruthy();
     const logoUrl = new URL(logo!.src);
     expect(logoUrl.pathname).toBe('/api/projects/ds-legacy-logo/raw/assets/logo.svg');
-    expect(logoUrl.searchParams.get('workspaceId')).toBe('workspace-logo');
-    expect(logoUrl.searchParams.get('workspaceMemberId')).toBe('member-logo');
   });
 
   it('renders the brand.html-style kit modules from the project DESIGN.md', async () => {

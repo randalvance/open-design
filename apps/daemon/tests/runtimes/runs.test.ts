@@ -1654,13 +1654,6 @@ describe('run event log persistence', () => {
       conversationId: 'c1',
       assistantMessageId: 'm1',
       agentId: 'claude',
-      workspaceScope: {
-        schemaVersion: 1,
-        projectId: 'p1',
-        workspaceId: 'workspace-a',
-        workspaceMemberId: 'member-a',
-        source: 'persisted_project_binding',
-      },
     });
     const statePath = path.join(tmpDir, run.id, 'state.json');
 
@@ -1669,13 +1662,6 @@ describe('run event log persistence', () => {
       id: run.id,
       status: 'queued',
       assistantMessageId: 'm1',
-      workspaceScope: {
-        schemaVersion: 1,
-        projectId: 'p1',
-        workspaceId: 'workspace-a',
-        workspaceMemberId: 'member-a',
-        source: 'persisted_project_binding',
-      },
     });
 
     runs.setAnalyticsRecovery(run, {
@@ -2029,41 +2015,29 @@ describe('run event log persistence', () => {
       expect(restarted.list({ projectId: 'p1', status: 'active' })).toEqual([]);
     });
 
-    it('keeps the persisted workspace scope and runtime on hydrated project runs', () => {
-      const workspaceScope = {
-        schemaVersion: 1,
-        projectId: 'p-team',
-        workspaceId: 'workspace-a',
-        source: 'persisted_project_binding',
-      };
+    it('keeps the persisted runtime on hydrated project runs', () => {
       const before = createRunsWithLog(tmpDir);
-      const teamRun = before.create({
-        projectId: 'p-team',
-        conversationId: 'c-team',
-        agentId: 'amr',
-        workspaceScope,
+      const firstRun = before.create({
+        projectId: 'p-shared',
+        conversationId: 'c-shared',
+        agentId: 'hermes',
       });
-      before.finish(teamRun, 'succeeded', 0, null);
-      const localRun = before.create({
-        projectId: 'p-team',
-        conversationId: 'c-team',
+      before.finish(firstRun, 'succeeded', 0, null);
+      const secondRun = before.create({
+        projectId: 'p-shared',
+        conversationId: 'c-shared',
         agentId: 'claude',
-        workspaceScope: null,
       });
-      before.finish(localRun, 'succeeded', 0, null);
+      before.finish(secondRun, 'succeeded', 0, null);
 
       const restarted = createRunsWithLog(tmpDir);
-      const listed = restarted.list({ projectId: 'p-team' });
+      const listed = restarted.list({ projectId: 'p-shared' });
       expect(listed).toHaveLength(2);
-      // The route's visibility filters key off these two fields, so they must
-      // come back exactly as persisted for the same authorization decision.
-      expect(listed.find((run) => run.id === teamRun.id)).toMatchObject({
-        agentId: 'amr',
-        workspaceScope,
+      expect(listed.find((run) => run.id === firstRun.id)).toMatchObject({
+        agentId: 'hermes',
       });
-      expect(listed.find((run) => run.id === localRun.id)).toMatchObject({
+      expect(listed.find((run) => run.id === secondRun.id)).toMatchObject({
         agentId: 'claude',
-        workspaceScope: null,
       });
       expect(restarted.list({ projectId: 'p-other' })).toEqual([]);
     });

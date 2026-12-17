@@ -4229,7 +4229,8 @@ export function ProjectView({
     refreshLiveArtifacts,
     project.id,
   ]);
-  useProjectFileEvents(project.id, daemonLive, handleProjectEvent, {
+  // Held like every other project read until the project row exists.
+  useProjectFileEvents(project.id, daemonLive && !projectReadsHeld, handleProjectEvent, {
     onConnectedChange: setProjectEventsSseConnected,
     // Files or comments can change after their initial snapshots but before
     // SSE is listening. Reconcile both once the exact-scoped stream is ready:

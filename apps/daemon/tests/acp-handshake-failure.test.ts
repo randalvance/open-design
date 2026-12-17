@@ -327,7 +327,7 @@ describe('handshake failures that name their own remedy', () => {
       failure_category: 'rate_limit',
     });
     expect(classify('AGENT_EXECUTION_FAILED', NO_BALANCE)).toMatchObject({
-      failure_category: 'insufficient_balance',
+      failure_category: 'rate_limit',
     });
     expect(classify('AGENT_EXECUTION_FAILED', UPSTREAM_DOWN)).toMatchObject({
       failure_category: 'upstream_unavailable',

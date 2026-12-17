@@ -57,6 +57,7 @@ import {
   ENTRY_RAIL_STATE_EVENT,
   ENTRY_RAIL_TOGGLE_EVENT,
   ENTRY_SEARCH_OPEN_EVENT,
+  WORKSPACE_CHROME_ACTIONS_HOST_ID,
   readStoredRailOpen,
 } from './entryRailBridge';
 import { useAnalytics } from '../analytics/provider';
@@ -2146,6 +2147,11 @@ export function WorkspaceTabsBar({
       </div>
       </>,
       )}
+      <div
+        id={WORKSPACE_CHROME_ACTIONS_HOST_ID}
+        className="workspace-chrome-account-actions"
+        data-testid="workspace-chrome-account-actions"
+      />
       {/* Portalled: the chrome header is a backdrop-filtered box, which would
           contain a fixed dialog rendered inside it. */}
       {deleteFlow.target && typeof document !== 'undefined' ? createPortal(

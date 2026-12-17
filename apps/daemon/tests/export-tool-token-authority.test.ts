@@ -246,24 +246,6 @@ describe('od export run-scoped project authority', () => {
     expect(existsSync(outputPath)).toBe(true);
   });
 
-  it('accepts legacy workspace flags as ignored compatibility inputs', async () => {
-    // Given: an older caller still supplies stale Workspace flags.
-    const outputPath = path.join(outputDir, 'legacy-workspace-flags.png');
-
-    // When: it exports after the CLI contract has moved to project-id-only addressing.
-    const result = await runExportCli(projectId, outputPath, undefined, [
-      '--workspace',
-      'stale-workspace',
-      '--workspace-member',
-      'stale-member',
-    ]);
-
-    // Then: parsing remains backwards compatible and the stale values do not
-    // override the project's persisted binding.
-    expect(result.code, result.stderr).toBe(0);
-    expect(existsSync(outputPath)).toBe(true);
-  });
-
   it('loads relative renderer assets for a bound project whose HTML already declares a base', async () => {
     // Given: a valid run token bound to a Workspace project whose renderer needs relative assets
     // and whose source HTML already declares an unrelated external base.

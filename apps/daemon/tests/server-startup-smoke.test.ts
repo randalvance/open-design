@@ -83,7 +83,6 @@ describe('daemon startup route smoke', () => {
   it('registers the main app routes on a real daemon boot', async () => {
     const routeChecks: Array<{
       path: string;
-      statuses?: number[];
       assert: (body: unknown) => void;
     }> = [
       {
@@ -123,16 +122,11 @@ describe('daemon startup route smoke', () => {
         path: '/api/agents',
         assert: (body) => expect(body).toHaveProperty('agents'),
       },
-      {
-        path: '/api/amr/models',
-        statuses: [200, 500],
-        assert: (body) => expect(body).toEqual(expect.any(Object)),
-      },
     ];
 
     await Promise.all(routeChecks.map(async (check) => {
       const response = await fetch(`${started.url}${check.path}`);
-      expect(check.statuses ?? [200], check.path).toContain(response.status);
+      expect(response.status, check.path).toBe(200);
       const body = await response.json();
       check.assert(body);
     }));
