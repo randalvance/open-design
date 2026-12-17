@@ -2132,6 +2132,9 @@ export function ChatPane({
   })();
   const displayError = (() => {
     if (accessErrorCopy) return t(accessErrorCopy.messageKey);
+    if (failedRunErrorEvent?.code === 'PROVIDER_PAYMENT_REQUIRED') {
+      return failedRunErrorEvent.detail || t(RUN_FAILURE_FALLBACK_MESSAGE_KEY);
+    }
     switch (cardDescription.render) {
       case 'none': return null;
       case 'mapped': return t(cardDescription.messageKey, runFailureCopyVars);
