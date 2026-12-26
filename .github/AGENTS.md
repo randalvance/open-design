@@ -16,6 +16,14 @@ Before changing GitHub automation, read the current versions of:
 - `.github/scripts/handoff.py`
 - `specs/current/ci.md` when changing scope rules, confidence tiers, or planner invariants
 
+## CI runner selection
+
+The resolver starts on `ubuntu-24.04`. An unset or unrecognized
+`OD_CI_RUNNER_MODE` uses `economic` (GitHub-hosted Ubuntu and Windows).
+Only an explicit `nexu` selects the private Linux pool for eligible workloads.
+Fork PRs always use `economic`. Keep `visual_hot` on `ubuntu-24.04` in every
+mode so PR screenshots match the baseline image and Playwright worker cap.
+
 ## Architecture
 
 - `ci.yml` resolves runners, composes scope and convergence decisions in its Linux `plan` job, and runs workspace validation on PRs and merges to `main`.
