@@ -1,5 +1,7 @@
 <h1 align="center">OpenDesign: The 1st Collaborative AI Design Agent Workspace</h1>
 
+> 👀 **[OpenDesign 1.0 is on the way](https://github.com/nexu-io/open-design/discussions/10177)**: tell us the one thing it has to get right.
+
 <p align="center">
   <img src="docs/assets/readme-hero-design-agent.webp" alt="OpenDesign: The 1st Collaborative AI Design Agent Workspace" width="100%" />
 </p>
